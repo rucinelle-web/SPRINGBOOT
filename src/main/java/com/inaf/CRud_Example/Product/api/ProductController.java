@@ -1,5 +1,7 @@
 package com.inaf.CRud_Example.Product.api;
 
+import com.inaf.CRud_Example.Product.api.dto.ProductRequestDto;
+import com.inaf.CRud_Example.Product.api.dto.ProductResponseDto;
 import com.inaf.CRud_Example.Product.application.Product;
 import com.inaf.CRud_Example.Product.domain.ProductService;
 import org.springframework.http.ResponseEntity;
@@ -16,22 +18,22 @@ public class ProductController {
         this.productService = productService;
     }
     @PostMapping("/save")
-    public ResponseEntity<Product> create(@RequestBody Product product){
+    public ResponseEntity<ProductResponseDto> create(@RequestBody ProductRequestDto productRequestDto){
         return ResponseEntity.ok(
-                productService.createProduct(product)
+                productService.createProduct(productRequestDto)
         );
     }
     @GetMapping("")
-    public ResponseEntity<List<Product>> listProduct(){
+    public ResponseEntity<List<ProductResponseDto>> listProduct(){
         return ResponseEntity.ok(
                productService.listProduct()
         );
 
     }
     @PutMapping("/update/{id}")
-    public ResponseEntity<Product> updateProduct(
+    public ResponseEntity<ProductResponseDto> updateProduct(
             @PathVariable("id") Integer id,
-            @RequestBody Product product
+            @RequestBody ProductRequestDto product
     ){
         return  ResponseEntity.ok(
                 productService.updateProduct(id,product)

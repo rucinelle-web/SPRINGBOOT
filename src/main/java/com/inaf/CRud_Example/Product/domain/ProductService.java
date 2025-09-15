@@ -1,6 +1,11 @@
 package com.inaf.CRud_Example.Product.domain;
 
+import com.inaf.CRud_Example.Customer.application.Customer;
+import com.inaf.CRud_Example.Customer.infrastructure.CustomerRepository;
+import com.inaf.CRud_Example.Product.api.dto.ProductRequestDto;
+import com.inaf.CRud_Example.Product.api.dto.ProductResponseDto;
 import com.inaf.CRud_Example.Product.application.Product;
+import com.inaf.CRud_Example.Product.application.exception.ProductNotFoundException;
 import com.inaf.CRud_Example.Product.infrastructure.ProductRepository;
 import org.springframework.stereotype.Service;
 
@@ -11,34 +16,45 @@ import java.util.Optional;
 @Service
 public class ProductService {
     private final ProductRepository productRepository;
+    private  final CustomerRepository customerRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, CustomerRepository customerRepository) {
         this.productRepository = productRepository;
+        this.customerRepository = customerRepository;
     }
-    public Product createProduct(Product product){
-        Product product1 = productRepository.save(
-                new Product(null,product.getNom(),product.getPrix())
-        );
-        return new Product(product1.getId(),product1.getNom(),product1.getPrix());
+    public ProductResponseDto createProduct(ProductRequestDto productRequestDto){
+        Optional<Customer> foundCustomer = customerRepository.findById(productRequestDto.customerId());
+        if(foundCustomer.isPresent()){
+            Product product1 = productRepository.save(
+                    new Product(null,productRequestDto.nom(),productRequestDto.prix(),foundCustomer.get())
+            );
+            return new ProductResponseDto(product1.getId(),product1.getNom(),product1.getPrix());
 
-    }
-    public List<Product> listProduct(){
-        List<Product> productList = new ArrayList<>();
+        }
+        throw  new ProductNotFoundException();
+        }
+
+
+    public List<ProductResponseDto> listProduct(){
+        List<ProductResponseDto> productList = new ArrayList<>();
         productRepository.findAll().forEach((element)->
 
-                productList.add(new Product(element.getId(),element.getNom(),element.getPrix())));
+                productList.add(new ProductResponseDto(element.getId(),element.getNom(),element.getPrix())));
         return productList;
     }
-    public  Product updateProduct(int id,Product product){
+    public ProductResponseDto updateProduct(int id,ProductRequestDto productRequestDto){
         Optional<Product> findProduct = productRepository.findById(id);
-        if(findProduct.isPresent()){
+        Optional<Customer> foundCustomer = customerRepository.findById(productRequestDto.customerId());
+        if(findProduct.isPresent() &&  foundCustomer.isPresent()){
             Product product1 =findProduct.get();
-            product1.setNom(product.getNom());
-            product.setPrix(product.getPrix());
+            product1.setNom(productRequestDto.nom());
+            product1.setPrix(productRequestDto.prix());
+            product1.setCustomer(foundCustomer.get());
+
             Product updated = productRepository.save(product1);
-            return  new Product(updated.getId(),updated.getNom(),updated.getPrix());
+            return  new ProductResponseDto(updated.getId(),updated.getNom(),updated.getPrix());
         }
-        return null;
+      throw  new ProductNotFoundException();
     }
     public  Boolean deleteProduct(int id){
         Optional<Product> find = productRepository.findById(id);
@@ -46,7 +62,7 @@ public class ProductService {
             productRepository.delete(find.get());
             return true;
         }
-        return  false;
+        throw  new ProductNotFoundException();
     }
 
 
